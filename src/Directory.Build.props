@@ -2,7 +2,7 @@
   <PropertyGroup>
     <Authors>Xin Software</Authors>
     <VersionPrefix>0.1.0</VersionPrefix>
-    <VersionSuffix>preview.2</VersionSuffix>
+    <VersionSuffix>preview.3</VersionSuffix>
     <RepositoryUrl>https://github.com/Xin-Software/Xin.Libs</RepositoryUrl>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>

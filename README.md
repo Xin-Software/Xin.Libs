@@ -7,6 +7,10 @@ Shared .NET 10 and .NET 11 libraries from Xin Software.
 | Xin.Libs.Results | Represent success, failure and domain decisions without external dependencies. |
 | Xin.Libs.Framework | Dispatch commands and queries, collect events and manage units of work. Depends on Xin.Libs.Results. |
 
+## Identifiers
+
+Starting with `0.1.0-preview.3`, `Xin.Libs.Framework.GuidFactory.New()` creates version 7 UUIDs on both targets. Earlier previews generated version 4 UUIDs.
+
 ## Example
 
 ```csharp

@@ -8,6 +8,12 @@ namespace Xin.Libs.Tests;
 public class LibraryTests
 {
     [Fact]
+    public void GuidFactoryCreatesVersion7Identifiers()
+    {
+        Assert.Equal(7, GuidFactory.New().Version);
+    }
+
+    [Fact]
     public void MatchUsesTheSuccessValue()
     {
         var result = Result<int>.Success(21);
