@@ -1,6 +1,7 @@
 """Exercise the public lint commands with independent, temporary consumers."""
 
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -70,6 +71,17 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual((root / "SonarLint.xml").read_text(), "changed")
 
     def test_advisory_alone_passes_on_dotnet_10(self):
+        # A pinned runner and a target can each be nested in a different consumer.
+        runner = self.root / "host/libs/Xin.Libs/lint"
+        shutil.copytree(HERE, runner, ignore=shutil.ignore_patterns("bin", "obj", "__pycache__"))
+        for file in ("Directory.Build.props", "Directory.Packages.props", "Directory.Build.targets"):
+            (self.root / "host" / file).write_text("<Project><InvalidImport /></Project>")
+        (self.root / "scripts").mkdir()
+        (self.root / "scripts/lint_policy.py").touch()
+        self.root = self.root / "nested"
+        self.root.mkdir()
+        subprocess.run(["git", "init", "-q", "--separate-git-dir", self.root.parent / "gitdir",
+                        self.root], check=True)
         (self.root / "global.json").write_text(
             '{"sdk":{"version":"10.0.100","rollForward":"latestFeature"}}'
         )
@@ -83,7 +95,7 @@ class ProfileTests(unittest.TestCase):
             "        int e,\n        int f,\n        int g,\n        int h) => a + b + c + d + e + f + g + h;\n"
             "}\n"
         )
-        result = self.command("run.py", project)
+        result = self.command(runner / "run.py", project)
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("warning S107", result.stdout)
 

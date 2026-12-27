@@ -50,6 +50,8 @@ def run(target, temp):
     # Resolve Roslyn against the consumer's SDK. Keep analyzer packages out of its lock files.
     tools = subprocess.run(
         ["dotnet", "build", PROFILE / "Xin.Lint.csproj", "-o", temp / "tools",
+         "-p:ImportDirectoryBuildProps=false", "-p:ImportDirectoryBuildTargets=false",
+         "-p:ImportDirectoryPackagesProps=false",
          "--artifacts-path", temp / "analyzer-build", "-v:q"],
         cwd=target.parent,
     )
@@ -78,6 +80,8 @@ def run(target, temp):
 def lint(target):
     for root in target.parents:
         if not managed(root):
+            if (root / ".git").exists():
+                break
             continue
         entry = root / "scripts/lint.py"
         if not entry.is_file() or entry.read_text() != (PROFILE / "standalone/entry.py").read_text():
