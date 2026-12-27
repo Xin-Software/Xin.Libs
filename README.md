@@ -1,6 +1,6 @@
 # Xin.Libs
 
-Shared .NET 10 libraries from Xin Software.
+Shared .NET 10 and .NET 11 libraries from Xin Software.
 
 | Package | Purpose |
 | --- | --- |
@@ -16,9 +16,34 @@ var result = Result<int>.Success(42);
 var message = result.Match(value => $"Found {value} items", error => error.Message);
 ```
 
+## Pattern matching on .NET 11
+
+C# 15 callers can switch on the native union returned by `AsUnion()`.
+The existing factories, typed `Value` property and `Match` work on both targets.
+
+```csharp
+using Xin.Libs.Results;
+
+static string Describe(Result<int> result) => result.AsUnion() switch
+{
+    Success<int>(var value) => $"Found {value} items",
+    Error error => error.Message
+};
+
+static string Explain(Decision decision) => decision.AsUnion() switch
+{
+    Allowed => "Allowed",
+    Denied(var reason) => reason ?? "Denied"
+};
+```
+
+`Success<T>` wraps the payload so a successful null or error remains distinguishable from a failure.
+A default result maps to `UnknownError`. A default decision maps to `Denied(null)`.
+The conversion boxes value-type cases. Use the original properties for allocation-sensitive paths.
+
 ## Build from source
 
-Use the .NET 10 SDK. Run these commands from the repository root.
+Install the .NET 11 SDK and both the .NET 10 and .NET 11 runtimes. Run these commands from the repository root.
 
 ```sh
 dotnet test -c Release
