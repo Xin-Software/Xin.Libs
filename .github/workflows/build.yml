@@ -12,5 +12,6 @@ jobs:
           dotnet-version: |
             10.0.x
             11.0.x
+      - run: python3 lint/test_profile.py
       - run: dotnet test -c Release
       - run: dotnet pack -c Release --no-build -o artifacts

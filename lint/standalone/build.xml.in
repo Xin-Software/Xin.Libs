@@ -1,0 +1,46 @@
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <@Name@Root>$(MSBuildThisFileDirectory)</@Name@Root>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(@Name@Lint)' == 'true'">
+    <!-- Keep lint compilation separate from the binaries used by application tests. -->
+    <IntermediateOutputPath>obj/lint/</IntermediateOutputPath>
+    <OutputPath>bin/lint/</OutputPath>
+    <WarningsNotAsErrors>@Advisory@</WarningsNotAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="StyleCop.Analyzers.Unstable"
+                      GeneratePathProperty="true" PrivateAssets="all" ExcludeAssets="analyzers" />
+    <PackageReference Include="SonarAnalyzer.CSharp"
+                      GeneratePathProperty="true" PrivateAssets="all" ExcludeAssets="analyzers" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)stylecop.json" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(@Name@Lint)' == 'true'">
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)lint/advisory.globalconfig" />
+    <Analyzer Include="$(PkgStyleCop_Analyzers_Unstable)/analyzers/dotnet/cs/StyleCop.Analyzers.dll" />
+    <Analyzer Include="$(PkgSonarAnalyzer_CSharp)/analyzers/SonarAnalyzer.CSharp.dll" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(@Name@Lint)' == 'true' Or '$(DesignTimeBuild)' == 'true'">
+    <CompilerVisibleProperty Include="@Name@Root" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)lint/@Name@.Lint.csproj"
+                      Condition="'$(MSBuildProjectName)' != '@Name@.Lint'"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)SonarLint.xml" />
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)lint/roslyn.globalconfig" />
+  </ItemGroup>
+  <!-- Record evaluated inputs so lint can detect missing sources and transitive dependencies. -->
+  <Target Name="RecordLintInputs" BeforeTargets="CoreCompile"
+          Condition="'$(@Name@Lint)' == 'true' And '$(@Name@LintReports)' != ''">
+    <WriteLinesToFile File="$(@Name@LintReports)/$(MSBuildProjectName).txt"
+                      Lines="@(Compile->'source|%(FullPath)');@(ReferencePath->'reference|%(Filename)');@(Analyzer->'analyzer|%(Filename)');@(AdditionalFiles->'config|%(Filename)%(Extension)');@(GlobalAnalyzerConfigFiles->'config|%(Filename)%(Extension)')"
+                      Overwrite="true" />
+  </Target>
+  <!-- The lint command owns Sonar enforcement, including when NuGet adds the analyzer. -->
+  <Target Name="RemoveSonarAnalyzerFromOrdinaryBuilds" BeforeTargets="CoreCompile"
+          Condition="'$(@Name@Lint)' != 'true' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.Filename)' == 'SonarAnalyzer.CSharp'" />
+    </ItemGroup>
+  </Target>

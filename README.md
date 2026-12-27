@@ -2,6 +2,8 @@
 
 Shared .NET 10 and .NET 11 libraries from Xin Software.
 
+See the [shared C# lint profile](lint/README.md) for analyzer settings and workspace commands.
+
 | Package | Purpose |
 | --- | --- |
 | Xin.Libs.Results | Represent success, failure and domain decisions without external dependencies. |

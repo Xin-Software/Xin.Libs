@@ -1,0 +1,19 @@
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <Analyzer Include="$(MSBuildThisFileDirectory)tools/Xin.Lint.dll" />
+    <Analyzer Include="$(MSBuildThisFileDirectory)tools/StyleCop.Analyzers.dll" />
+    <Analyzer Include="$(MSBuildThisFileDirectory)tools/SonarAnalyzer.CSharp.dll" />
+    <EditorConfigFiles Include="$(MSBuildThisFileDirectory)profile.globalconfig" />
+  </ItemGroup>
+  <Target Name="XinLintConfiguration" BeforeTargets="CoreCompile"
+          Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <WriteLinesToFile File="$(MSBuildThisFileDirectory)$([System.Guid]::NewGuid()).inputs"
+                      Lines="@(EditorConfigFiles->'%(FullPath)');@(Compile->'%(FullPath)')" />
+    <ItemGroup>
+      <AdditionalFiles Remove="@(AdditionalFiles)"
+                       Condition="'%(AdditionalFiles.Filename)%(AdditionalFiles.Extension)' == 'stylecop.json' Or '%(AdditionalFiles.Filename)%(AdditionalFiles.Extension)' == 'SonarLint.xml'" />
+      <AdditionalFiles Include="$(MSBuildThisFileDirectory)stylecop.json" />
+      <AdditionalFiles Include="$(MSBuildThisFileDirectory)SonarLint.xml" />
+    </ItemGroup>
+  </Target>
+</Project>

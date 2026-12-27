@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net$(NETCoreSdkVersion.Split('.')[0]).0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <Import Project="versions.props" />
+  <ItemGroup>
+    <GlobalAnalyzerConfigFiles Include="roslyn.globalconfig" />
+    <Reference Include="Microsoft.CodeAnalysis" HintPath="$(MSBuildBinPath)/Roslyn/bincore/Microsoft.CodeAnalysis.dll" />
+    <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(MSBuildBinPath)/Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" />
+    <PackageReference Include="@(PackageVersion)" GeneratePathProperty="true" ExcludeAssets="all" />
+  </ItemGroup>
+  <Target Name="CollectAnalyzers" AfterTargets="Build">
+    <Copy SourceFiles="$(PkgStyleCop_Analyzers_Unstable)/analyzers/dotnet/cs/StyleCop.Analyzers.dll;$(PkgSonarAnalyzer_CSharp)/analyzers/SonarAnalyzer.CSharp.dll"
+          DestinationFolder="$(TargetDir)" />
+  </Target>
+</Project>
