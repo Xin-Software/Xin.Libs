@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Xin.Libs.Framework/Xin.Libs.Framework.csproj" />
+    <Project Path="src/Xin.Libs.Results/Xin.Libs.Results.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Xin.Libs.Tests/Xin.Libs.Tests.csproj" />
+  </Folder>
+</Solution>
