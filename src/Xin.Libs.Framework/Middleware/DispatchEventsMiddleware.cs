@@ -72,9 +72,7 @@ public sealed class DispatchEventsMiddleware<TCommand, TResult>
             iteration++;
         }
 
-        throw new InvalidOperationException(
-            "Max dispatch iterations reached. Possible infinite loop in event handling."
-        );
+        throw new EventDispatchLimitException();
     }
 
     private IEnumerable<IEventHandler> ResolveHandlers(Event @event)
