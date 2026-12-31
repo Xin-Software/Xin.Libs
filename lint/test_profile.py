@@ -26,26 +26,68 @@ class ProfileTests(unittest.TestCase):
         from sync import managed
         self.assertFalse(managed(HERE.parent))
 
+    def prepare_consumer(self, root, name):
+        (root / "lint/rules").mkdir(parents=True)
+        (root / f"{name}.slnx").touch()
+        (root / "scripts").mkdir()
+        local = ["scripts/lint_policy.py", "lint/rules/ExecutionBoundary.cs",
+                 "lint/rules/SuppressionExceptions.cs"]
+        for file in local:
+            (root / file).write_text("local policy")
+        for file in ("Directory.Build.props", "Directory.Packages.props"):
+            (root / file).write_text(
+                "<Project>\n  <!-- BEGIN Xin.Libs/lint -->\n"
+                "  <!-- END Xin.Libs/lint -->\n</Project>\n"
+            )
+        editor = root / ".editorconfig"
+        editor.write_text("[*.cs]\n# BEGIN Xin.Libs/lint\n# END Xin.Libs/lint\nlocal = yes\n")
+        result = self.command("sync.py", "--write", root)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        return local
+
+    def test_preflight_keeps_rejected_references_in_dependency_cycles(self):
+        root = self.root
+        self.prepare_consumer(root, "Sample")
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+        shutil.copytree(HERE, root / "libs/Xin.Libs/lint",
+                        ignore=shutil.ignore_patterns("bin", "obj", "__pycache__"))
+        (root / ".gitignore").write_text("libs/\n")
+        (root / "scripts/lint_policy.py").write_text(
+            'PRODUCT = "Sample"\n'
+            'def reference_issue(path, tag, name):\n'
+            '    if name == "../tests/B.csproj":\n'
+            '        return "Forbidden test reference"\n'
+            'def architecture(module, dependency):\n'
+            '    return f"{module} references {dependency}"\n'
+        )
+        (root / "src").mkdir()
+        (root / "tests").mkdir()
+        project = Path("src/A.csproj")
+        (root / project).write_text(
+            '<Project>\n'
+            '  <ProjectReference Include="..\\tests\\B.csproj" />\n'
+            '  <ProjectReference Include="..\\src\\C.csproj" />\n'
+            '  <NoWarn>CS1591</NoWarn>\n'
+            '</Project>'
+        )
+        (root / "tests/B.csproj").write_text(
+            '<Project><ProjectReference Include="../src/A.csproj" /></Project>'
+        )
+        result = self.command("run.py", root / "Sample.slnx")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        errors = [line for line in result.stdout.splitlines() if ": error " in line]
+        self.assertEqual(errors, [
+            f"{project}:2:1: error ARCH001: Forbidden test reference",
+            f"{project}:3:1: error ARCH001: A references C",
+            f"{project}:4:1: error QUALITY001: Remove the local NoWarn override. Use the shared profile.",
+            f"{project}:1:1: error ARCH002: Remove dependency cycle A -> B -> A.",
+        ])
+
     def test_sync_preserves_local_settings_and_detects_drift(self):
         for name in ("Sample", "Example"):
             root = self.root / name
-            (root / "lint/rules").mkdir(parents=True)
-            solution = root / f"{name}.slnx"
-            solution.touch()
-            (root / "scripts").mkdir()
-            local = ["scripts/lint_policy.py", "lint/rules/ExecutionBoundary.cs",
-                     "lint/rules/SuppressionExceptions.cs"]
-            for file in local:
-                (root / file).write_text("local policy")
-            for file in ("Directory.Build.props", "Directory.Packages.props"):
-                (root / file).write_text(
-                    "<Project>\n  <!-- BEGIN Xin.Libs/lint -->\n"
-                    "  <!-- END Xin.Libs/lint -->\n</Project>\n"
-                )
+            local = self.prepare_consumer(root, name)
             editor = root / ".editorconfig"
-            editor.write_text("[*.cs]\n# BEGIN Xin.Libs/lint\n# END Xin.Libs/lint\nlocal = yes\n")
-            result = self.command("sync.py", "--write", root)
-            self.assertEqual(result.returncode, 0, result.stdout)
             self.assertIn(name.upper() + "002", editor.read_text())
             self.assertTrue(editor.read_text().endswith("local = yes\n"))
             self.assertEqual(self.command("sync.py", root).returncode, 0)
