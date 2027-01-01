@@ -30,14 +30,22 @@ def cycles(graph, locations=None):
 
 
 def project_checks(path, source):
+    """Yield diagnostics in source order and return the project names for cycle detection."""
     project = ET.fromstring(source)
+    lines = source.splitlines()
+    references = []
     for element in project.iter():
         tag = element.tag
         include = element.get("Include", "")
-        line = next((i for i, text in enumerate(source.splitlines(), 1)
+        line = next((i for i, text in enumerate(lines, 1)
                      if f"<{tag}" in text and (not include or include in text)), 1)
         location = f"{path}:{line}:1: error"
         name = include.replace("\\", "/")
+        dependency = name
+        if tag == "ProjectReference":
+            dependency = Path(name).stem
+            # Even a rejected reference contributes to dependency cycles.
+            references.append(dependency)
         if issue := reference_issue(path, tag, name):
             yield f"{location} ARCH001: {issue}"
             continue
@@ -52,20 +60,15 @@ def project_checks(path, source):
         ):
             yield f"{location} QUALITY001: Remove the local {tag} override. Use the shared profile."
         if path.parts[0] == "src" and tag in {"ProjectReference", "PackageReference", "Reference"}:
-            dependency = Path(name).stem if tag == "ProjectReference" else name
             if violation := architecture(path.stem, dependency):
                 yield f"{location} ARCH001: {violation}"
+    return references
 
 
 def preflight(projects, configs):
     graph = {}
     for path in projects:
-        source = path.read_text()
-        yield from project_checks(path, source)
-        graph[path.stem] = [
-            Path(item.get("Include", "").replace("\\", "/")).stem
-            for item in ET.fromstring(source).iter("ProjectReference")
-        ]
+        graph[path.stem] = yield from project_checks(path, path.read_text())
     yield from cycles(graph, {path.stem: path for path in projects})
     for path in configs:
         if str(path) not in {".editorconfig", "lint/roslyn.globalconfig", "lint/advisory.globalconfig",
