@@ -49,9 +49,10 @@ The conversion boxes value-type cases. Use the original properties for allocatio
 
 ## Build from source
 
-Install the .NET 11 SDK and both the .NET 10 and .NET 11 runtimes. Run these commands from the repository root.
+Install the .NET 11 SDK, both the .NET 10 and .NET 11 runtimes, and Python 3.10 or later. Run these commands from the repository root.
 
 ```sh
+python3 lint/test_profile.py
 dotnet test -c Release
 dotnet pack -c Release --no-build -o artifacts
 ```
