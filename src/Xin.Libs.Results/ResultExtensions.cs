@@ -98,8 +98,14 @@ public static class ResultExtensions
     /// <typeparam name="TBase">The type of the value.</typeparam>
     /// <param name="task">The task producing the value to convert.</param>
     /// <returns>A task producing a successful Result containing the value.</returns>
-    public static async Task<Result<TBase>> ToResult<TBase>(this Task<TBase> task) =>
-        (await task).ToResult();
+    /// <exception cref="ArgumentNullException">
+    /// Thrown if <paramref name="task"/> is null.
+    /// </exception>
+    public static async Task<Result<TBase>> ToResult<TBase>(this Task<TBase> task)
+    {
+        ArgumentNullException.ThrowIfNull(task);
+        return (await task.ConfigureAwait(false)).ToResult();
+    }
 
     /// <summary>
     /// Tries to get the value from a Result, throwing an exception if the Result is a failure.
@@ -115,9 +121,9 @@ public static class ResultExtensions
     )
     {
         if (result.IsFailure)
-            throw exceptionFactory?.Invoke(result.Error!)
+            throw exceptionFactory?.Invoke(result.Error.OrUnknown())
                 ?? new InvalidOperationException(
-                    $"Cannot get value from a failed Result: {result.Error}"
+                    $"Cannot get value from a failed Result: {result.Error.OrUnknown()}"
                 );
 
         return result.Value!;
