@@ -7,7 +7,7 @@ See the [shared C# lint profile](lint/README.md) for analyzer settings and works
 | Package | Purpose |
 | --- | --- |
 | Xin.Libs.Results | Represent success, failure and domain decisions without external dependencies. |
-| Xin.Libs.Framework | Dispatch commands and queries, collect events and manage units of work. Depends on Xin.Libs.Results. |
+| Xin.Libs.Framework | Dispatch commands and queries, collect events and manage units of work. Depends on Xin.Libs.Results. On .NET 10 it also references the Microsoft.Extensions.DependencyInjection.Abstractions and Microsoft.Extensions.Logging.Abstractions packages. |
 
 ## Identifiers
 
