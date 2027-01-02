@@ -11,22 +11,10 @@ public static class ServiceCollectionExtensions
         Assembly assembly
     )
     {
-        var handlerTypes = assembly
-            .GetTypes()
-            .Where(type => type is { IsAbstract: false, IsInterface: false });
-
-        foreach (var handlerType in handlerTypes)
+        var handlers = FindHandlers(assembly, typeof(ICommandHandler<,>));
+        foreach (var (contract, implementation) in handlers)
         {
-            var handlerInterfaces = handlerType
-                .GetInterfaces()
-                .Where(i =>
-                    i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ICommandHandler<,>)
-                );
-
-            foreach (var handlerInterface in handlerInterfaces)
-            {
-                services.AddScoped(handlerInterface, handlerType);
-            }
+            services.AddScoped(contract, implementation);
         }
 
         return services;
@@ -37,22 +25,10 @@ public static class ServiceCollectionExtensions
         Assembly assembly
     )
     {
-        var handlerTypes = assembly
-            .GetTypes()
-            .Where(type => type is { IsAbstract: false, IsInterface: false });
-
-        foreach (var handlerType in handlerTypes)
+        var handlers = FindHandlers(assembly, typeof(IQueryHandler<,>));
+        foreach (var (contract, implementation) in handlers)
         {
-            var handlerInterfaces = handlerType
-                .GetInterfaces()
-                .Where(i =>
-                    i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IQueryHandler<,>)
-                );
-
-            foreach (var handlerInterface in handlerInterfaces)
-            {
-                services.AddScoped(handlerInterface, handlerType);
-            }
+            services.AddScoped(contract, implementation);
         }
 
         return services;
@@ -63,24 +39,11 @@ public static class ServiceCollectionExtensions
         Assembly assembly
     )
     {
-        var handlerTypes = assembly
-            .GetTypes()
-            .Where(type => type is { IsAbstract: false, IsInterface: false });
-
-        foreach (var handlerType in handlerTypes)
+        var handlers = FindHandlers(assembly, typeof(IEventHandler<>));
+        foreach (var (contract, implementation) in handlers)
         {
-            var handlerInterfaces = handlerType
-                .GetInterfaces()
-                .Where(i =>
-                    i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEventHandler<>)
-                );
-
-            foreach (var handlerInterface in handlerInterfaces)
-            {
-                var eventType = handlerInterface.GetGenericArguments()[0];
-
-                services.AddKeyedScoped(typeof(IEventHandler), eventType, handlerType);
-            }
+            var eventType = contract.GetGenericArguments()[0];
+            services.AddKeyedScoped(typeof(IEventHandler), eventType, implementation);
         }
 
         return services;
@@ -107,5 +70,23 @@ public static class ServiceCollectionExtensions
         services.AddScoped(typeof(ICommandMiddleware<,>), typeof(UnitOfWorkMiddleware<,>));
 
         return services;
+    }
+
+    private static IEnumerable<(Type Contract, Type Implementation)> FindHandlers(
+        Assembly assembly,
+        Type definition
+    )
+    {
+        foreach (var type in assembly.GetTypes())
+        {
+            if (type.IsAbstract || type.IsInterface)
+                continue;
+
+            foreach (var contract in type.GetInterfaces())
+            {
+                if (contract.IsGenericType && contract.GetGenericTypeDefinition() == definition)
+                    yield return (contract, type);
+            }
+        }
     }
 }
